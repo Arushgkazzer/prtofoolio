@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arush Sharma | Flutter Engineer</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Markdown Parser -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Lenis Smooth Scroll (Updated CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.29/dist/lenis.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Space Grotesk', 'sans-serif'],
+                    },
+                    colors: {
+                        neon: "#00f3ff",
+                        deepSpace: "#050505",
+                        ai: "#8b5cf6"
+                    },
+                    animation: {
+                        'pulse-fast': 'pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 3s ease-in-out infinite',
+                        'marquee': 'marquee 25s linear infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        marquee: {
+                            '0%': { transform: 'translateX(0)' },
+                            '100%': { transform: 'translateX(-50%)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #050505;
+            color: #e2e8f0;
+            margin: 0;
+            overflow-x: hidden;
+            cursor: none; /* Custom cursor only */
+        }
+
+        /* --- 1. CINEMATIC NOISE --- */
+        #noise-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 9000; opacity: 0.05;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* --- 2. CUSTOM CURSOR --- */
+        #cursor-dot, #cursor-outline {
+            position: fixed; top: 0; left: 0; transform: translate(-50%, -50%);
+            border-radius: 50%; z-index: 9999; pointer-events: none;
+        }
+        #cursor-dot { width: 8px; height: 8px; background-color: #00f3ff; }
+        #cursor-outline {
+            width: 40px; height: 40px; border: 1px solid rgba(0, 243, 255, 0.5);
+            transition: width 0.2s, height 0.2s, background-color 0.2s;
+        }
+        body.hovering #cursor-outline {
+            width: 60px; height: 60px; background-color: rgba(0, 243, 255, 0.1); border-color: transparent;
+        }
+
+        /* --- 3. GLITCH EFFECT --- */
+        .glitch-wrapper { position: relative; display: inline-block; }
+        .glitch { position: relative; color: white; }
+        .glitch::before, .glitch::after {
+            content: attr(data-text); position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #050505;
+        }
+        .glitch::before {
+            left: 2px; text-shadow: -1px 0 #00f3ff; clip-path: inset(44% 0 61% 0);
+            animation: glitch-anim 2.5s infinite linear alternate-reverse;
+        }
+        .glitch::after {
+            left: -2px; text-shadow: -1px 0 #8b5cf6; clip-path: inset(50% 0 30% 0);
+            animation: glitch-anim-2 3s infinite linear alternate-reverse;
+        }
+        @keyframes glitch-anim {
+            0% { clip-path: inset(40% 0 61% 0); } 20% { clip-path: inset(92% 0 1% 0); }
+            40% { clip-path: inset(43% 0 1% 0); } 60% { clip-path: inset(25% 0 58% 0); }
+            80% { clip-path: inset(54% 0 7% 0); } 100% { clip-path: inset(58% 0 43% 0); }
+        }
+        @keyframes glitch-anim-2 {
+            0% { clip-path: inset(20% 0 80% 0); } 20% { clip-path: inset(10% 0 20% 0); }
+            40% { clip-path: inset(80% 0 5% 0); } 60% { clip-path: inset(30% 0 40% 0); }
+            80% { clip-path: inset(40% 0 20% 0); } 100% { clip-path: inset(10% 0 60% 0); }
+        }
+
+        /* --- SPLASH SCREEN --- */
+        #loader-screen {
+            position: fixed; inset: 0; z-index: 9998; background-color: #050505;
+            display: flex; justify-content: center; align-items: center; overflow: hidden;
+        }
+        .loader-text {
+            font-size: 12rem; font-weight: 700; color: #fff;
+            font-family: 'Space Grotesk', sans-serif; display: flex; align-items: baseline; line-height: 1;
+        }
+        .digit-wrapper, .fall-wrapper, .zoom-inner { display: inline-block; position: relative; }
+        .loader-one { transition: all 0.5s ease; }
+        .loader-one.exit { opacity: 0; transform: translateY(-50px) scale(0.8); filter: blur(10px); }
+        .zoom-inner { color: #00f3ff; }
+
+        @keyframes bounceDrop1 {
+            0% { transform: translateY(0); } 30% { transform: translateY(150px); } 45% { transform: translateY(80px); }  
+            60% { transform: translateY(150px); } 75% { transform: translateY(130px); } 100% { transform: translateY(150px); }
+        }
+        @keyframes bounceDrop2 {
+            0% { transform: translateY(0); } 35% { transform: translateY(150px); } 50% { transform: translateY(90px); }  
+            65% { transform: translateY(150px); } 80% { transform: translateY(135px); } 100% { transform: translateY(150px); } 
+        }
+        .fall-1 { animation: bounceDrop1 2s cubic-bezier(0.33, 1, 0.68, 1) forwards; }
+        .fall-2 { animation: bounceDrop2 2.5s cubic-bezier(0.33, 1, 0.68, 1) forwards; }
+        @keyframes portalZoom { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(80); opacity: 0; } }
+        .zooming { animation: portalZoom 1.5s cubic-bezier(0.7, 0, 0.84, 0) forwards; }
+
+        /* --- MAIN CONTENT --- */
+        #main-wrapper { opacity: 0; transform: scale(0.95); transition: opacity 1s ease, transform 1.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+        #main-wrapper.visible { opacity: 1; transform: scale(1); }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.02); backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05); box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+            transform-style: preserve-3d; transform: perspective(1000px); transition: border-color 0.3s;
+        }
+        .glass-card:hover { border-color: rgba(0, 243, 255, 0.3); }
+
+        .reveal { opacity: 0; transform: translateY(50px); transition: all 1s cubic-bezier(0.5, 0, 0, 1); filter: blur(10px); }
+        .reveal.active { opacity: 1; transform: translateY(0); filter: blur(0); }
+        .delay-100 { transition-delay: 0.1s; } .delay-200 { transition-delay: 0.2s; } .delay-300 { transition-delay: 0.3s; }
+        .cursor-blink { animation: blink 1s step-end infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+        
+        .timeline-line::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 2px; height: 0%; background: #00f3ff; transition: height 1.5s ease-out;
+        }
+        .reveal.active .timeline-line::before { height: 100%; }
+        #canvas-wrapper { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+        
+        /* --- MARQUEE --- */
+        .marquee-container {
+            position: relative; width: 100%; overflow: hidden; padding: 2rem 0;
+            background: rgba(255,255,255,0.02); border-top: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .marquee-content { display: flex; width: max-content; animation: marquee 30s linear infinite; }
+        .marquee-item { display: flex; align-items: center; gap: 0.5rem; padding: 0 3rem; font-size: 1.2rem; color: #94a3b8; font-weight: 600; }
+        .marquee-item i { font-size: 1.5rem; color: #00f3ff; }
+
+        /* --- MODAL & CHAT --- */
+        #contact-modal {
+            position: fixed; inset: 0; z-index: 6000; display: flex; justify-content: center; align-items: center;
+            background: rgba(5, 5, 5, 0.8); backdrop-filter: blur(8px); opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+        }
+        #contact-modal.open { opacity: 1; pointer-events: all; }
+        .modal-content {
+            width: 90%; max-width: 500px; background: rgba(20, 20, 30, 0.9);
+            border: 1px solid rgba(0, 243, 255, 0.2); border-radius: 1.5rem; padding: 2rem;
+            box-shadow: 0 0 50px rgba(0, 243, 255, 0.1); transform: translateY(30px) scale(0.95);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); position: relative; overflow: hidden;
+        }
+        #contact-modal.open .modal-content { transform: translateY(0) scale(1); }
+        .modal-glow {
+            position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: radial-gradient(circle at 50% 50%, rgba(0, 243, 255, 0.05), transparent 60%); pointer-events: none; z-index: 0;
+        }
+        .modal-form { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 1rem; }
+        .form-input {
+            width: 100%; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.5rem; padding: 0.8rem; color: white; outline: none; transition: border-color 0.3s;
+        }
+        .form-input:focus { border-color: #00f3ff; background: rgba(0, 243, 255, 0.05); }
+        .submit-btn {
+            margin-top: 1rem; background: #00f3ff; color: black; font-weight: bold; padding: 0.8rem;
+            border-radius: 0.5rem; border: none; cursor: none; transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .submit-btn:hover { transform: scale(1.02); box-shadow: 0 0 20px rgba(0, 243, 255, 0.4); }
+        .close-modal { position: absolute; top: 1rem; right: 1rem; background: none; border: none; color: #64748b; font-size: 1.5rem; cursor: none; z-index: 2; }
+        .close-modal:hover { color: white; }
+
+        #chat-widget { position: fixed; bottom: 2rem; right: 2rem; z-index: 5000; display: flex; flex-direction: column; align-items: flex-end; }
+        #chat-window {
+            width: 350px; height: 500px; margin-bottom: 1rem; background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(20px);
+            border: 1px solid rgba(139, 92, 246, 0.3); border-radius: 1.5rem; display: flex; flex-direction: column;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5); transform-origin: bottom right; opacity: 0; pointer-events: none;
+            transform: scale(0.9) translateY(20px); transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        #chat-window.open { opacity: 1; transform: scale(1) translateY(0); pointer-events: all; }
+        .chat-messages { flex: 1; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: 0.8rem; }
+        .message { max-width: 85%; padding: 0.8rem 1rem; border-radius: 1rem; font-size: 0.9rem; line-height: 1.4; }
+        .message.user { background: rgba(255, 255, 255, 0.1); color: white; align-self: flex-end; }
+        .message.ai { background: rgba(139, 92, 246, 0.15); border: 1px solid rgba(139, 92, 246, 0.2); color: #e2e8f0; align-self: flex-start; }
+        .typing-indicator span { display: inline-block; width: 6px; height: 6px; background: #a78bfa; border-radius: 50%; animation: typing 1.4s infinite; margin: 0 2px; }
+        @keyframes typing { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+        #chat-toggle-btn {
+            width: 3.5rem; height: 3.5rem; border-radius: 50%; background: #8b5cf6; border: none; color: white; cursor: none;
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.5); display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; animation: float 3s ease-in-out infinite;
+        }
+        
+        @media (max-width: 768px) {
+            .loader-text { font-size: 6rem; }
+            body { cursor: auto; } #cursor-dot, #cursor-outline { display: none; }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-neon selection:text-black">
+
+    <!-- CINEMATIC NOISE -->
+    <div id="noise-overlay"></div>
+
+    <!-- CUSTOM CURSOR -->
+    <div id="cursor-dot"></div>
+    <div id="cursor-outline"></div>
+
+    <!-- SPLASH SCREEN -->
+    <div id="loader-screen">
+        <div class="loader-text" id="loader-text-container">0</div>
+    </div>
+
+    <!-- 3D BACKGROUND -->
+    <div id="canvas-wrapper"></div>
+
+    <!-- CONTACT MODAL -->
+    <div id="contact-modal">
+        <div class="modal-content magnetic-btn">
+            <div class="modal-glow"></div>
+            <button class="close-modal sound-hover sound-click" id="close-modal-btn">&times;</button>
+            <div class="modal-form">
+                <h2 class="text-2xl font-bold text-white mb-1">Hire Me</h2>
+                <p class="text-gray-400 text-sm mb-6">Send details directly to my email.</p>
+                <div class="form-group"><label>Your Name / Company</label><input type="text" id="contact-name" class="form-input"></div>
+                <div class="form-group"><label>Subject</label><input type="text" id="contact-subject" class="form-input"></div>
+                <div class="form-group"><label>Message</label><textarea id="contact-message" class="form-input h-32 resize-none"></textarea></div>
+                <button class="submit-btn magnetic-btn sound-click" id="submit-contact">Send Message 🚀</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN SITE CONTENT -->
+    <div id="main-wrapper">
+        
+        <nav class="fixed w-full z-50 top-0 p-6">
+            <div class="max-w-7xl mx-auto flex justify-between items-center glass-card rounded-full px-8 py-4">
+                <a href="#" class="text-xl font-bold tracking-widest text-white group sound-hover">
+                    ARUSH<span class="text-neon group-hover:text-white transition-colors">.DEV</span>
+                </a>
+                <div class="hidden md:flex gap-8 text-sm font-medium text-gray-400">
+                    <a href="#about" class="hover:text-neon transition-colors sound-hover">About</a>
+                    <a href="#experience" class="hover:text-neon transition-colors sound-hover">Experience</a>
+                    <a href="#projects" class="hover:text-neon transition-colors sound-hover">Projects</a>
+                </div>
+                <button id="hire-me-btn" class="bg-white/10 hover:bg-neon hover:text-black px-6 py-2 rounded-full text-sm font-bold border border-white/20 transition-all magnetic-btn sound-click">
+                    Hire Me
+                </button>
+            </div>
+        </nav>
+
+        <section class="min-h-screen flex items-center justify-center relative px-6">
+            <div class="max-w-5xl w-full pt-20">
+                <p class="text-neon tracking-[0.3em] text-sm font-bold mb-6 reveal">PORTFOLIO 2025</p>
+                <h1 class="text-6xl md:text-9xl font-bold text-white mb-8 leading-tight reveal delay-100 glitch-wrapper">
+                    <span class="glitch" data-text="ARUSH SHARMA">ARUSH <br><span class="text-transparent bg-clip-text bg-gradient-to-r from-slate-400 to-slate-700">SHARMA</span></span>
+                </h1>
+                <div class="text-xl md:text-3xl text-gray-400 font-light mb-12 h-12 reveal delay-200 flex items-center">
+                    <span class="text-neon mr-4">I build</span>
+                    <span id="typewriter" class="text-white border-b border-gray-700 pb-1"></span><span class="cursor-blink text-neon">_</span>
+                </div>
+                <div class="flex flex-wrap gap-6 reveal delay-300">
+                    <div class="glass-card px-8 py-4 rounded-lg text-sm text-gray-300 border-l-4 border-neon magnetic-btn sound-hover">📍 India</div>
+                    <div class="glass-card px-8 py-4 rounded-lg text-sm text-gray-300 border-l-4 border-purple-500 magnetic-btn sound-hover">📱 +91 600 676 9329</div>
+                    <div class="glass-card px-8 py-4 rounded-lg text-sm text-gray-300 border-l-4 border-blue-500 magnetic-btn sound-hover">📧 arushsharma0215@gmail.com</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- INFINITE TECH MARQUEE -->
+        <div class="marquee-container reveal">
+            <div class="marquee-content">
+                <div class="marquee-item"><i class="ph ph-code"></i> Flutter</div>
+                <div class="marquee-item"><i class="ph ph-brackets-curly"></i> Dart</div>
+                <div class="marquee-item"><i class="ph ph-database"></i> Firebase</div>
+                <div class="marquee-item"><i class="ph ph-map-pin"></i> Google Maps API</div>
+                <div class="marquee-item"><i class="ph ph-paint-brush"></i> UI/UX Design</div>
+                <div class="marquee-item"><i class="ph ph-cloud-arrow-up"></i> Cloud Storage</div>
+                <div class="marquee-item"><i class="ph ph-device-mobile"></i> iOS & Android</div>
+                <!-- Duplicate -->
+                <div class="marquee-item"><i class="ph ph-code"></i> Flutter</div>
+                <div class="marquee-item"><i class="ph ph-brackets-curly"></i> Dart</div>
+                <div class="marquee-item"><i class="ph ph-database"></i> Firebase</div>
+                <div class="marquee-item"><i class="ph ph-map-pin"></i> Google Maps API</div>
+                <div class="marquee-item"><i class="ph ph-paint-brush"></i> UI/UX Design</div>
+                <div class="marquee-item"><i class="ph ph-cloud-arrow-up"></i> Cloud Storage</div>
+                <div class="marquee-item"><i class="ph ph-device-mobile"></i> iOS & Android</div>
+            </div>
+        </div>
+
+        <!-- EXPERTISE -->
+        <section id="about" class="py-32 px-6">
+            <div class="max-w-7xl mx-auto">
+                <h2 class="text-sm text-neon font-bold tracking-widest mb-2 reveal">EXPERTISE</h2>
+                <h3 class="text-4xl md:text-5xl font-bold text-white mb-16 reveal delay-100">Technical Arsenal</h3>
+                <div class="grid md:grid-cols-3 gap-8">
+                    <div class="glass-card p-10 rounded-2xl tilt-card reveal delay-100 group sound-hover">
+                        <div class="w-12 h-12 bg-neon/10 rounded-lg flex items-center justify-center mb-6 text-neon group-hover:scale-110 transition-transform">
+                            <i class="ph ph-device-mobile text-2xl"></i>
+                        </div>
+                        <h4 class="text-xl font-bold text-white mb-4">Flutter Development</h4>
+                        <p class="text-gray-400">Specialized in designing high-performance, cross-platform mobile applications using Dart and Flutter.</p>
+                    </div>
+                    <div class="glass-card p-10 rounded-2xl tilt-card reveal delay-200 group sound-hover">
+                        <div class="w-12 h-12 bg-purple-500/10 rounded-lg flex items-center justify-center mb-6 text-purple-400 group-hover:scale-110 transition-transform">
+                             <i class="ph ph-database text-2xl"></i>
+                        </div>
+                        <h4 class="text-xl font-bold text-white mb-4">Backend & Firebase</h4>
+                        <p class="text-gray-400">Expert integration with Firebase Auth, Realtime Database, and Cloud Storage for seamless data sync.</p>
+                    </div>
+                    <div class="glass-card p-10 rounded-2xl tilt-card reveal delay-300 group sound-hover">
+                        <div class="w-12 h-12 bg-blue-500/10 rounded-lg flex items-center justify-center mb-6 text-blue-400 group-hover:scale-110 transition-transform">
+                            <i class="ph ph-plugs-connected text-2xl"></i>
+                        </div>
+                        <h4 class="text-xl font-bold text-white mb-4">API & Maps</h4>
+                        <p class="text-gray-400">Advanced implementation of Google Maps API, Payment Gateways, and Video Streaming.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- EXPERIENCE -->
+        <section id="experience" class="py-32 px-6">
+            <div class="max-w-5xl mx-auto">
+                <h2 class="text-sm text-neon font-bold tracking-widest mb-2 reveal">CAREER</h2>
+                <h3 class="text-4xl md:text-5xl font-bold text-white mb-16 reveal delay-100">Work Experience</h3>
+                <div class="relative pl-8 md:pl-0">
+                    <div class="hidden md:block absolute left-1/2 w-px h-full bg-gray-800 transform -translate-x-1/2 timeline-line"></div>
+                    <div class="relative z-10 reveal">
+                        <div class="md:flex items-center justify-between w-full">
+                            <div class="md:w-5/12 text-right hidden md:block pr-10">
+                                <h4 class="text-2xl font-bold text-white">Flutter Developer</h4>
+                                <p class="text-neon font-medium">TR Technology Solutions</p>
+                                <p class="text-gray-500 text-sm mt-2">Jammu, India</p>
+                            </div>
+                            <div class="absolute left-[-30px] md:left-1/2 w-6 h-6 rounded-full bg-black border-4 border-neon transform md:-translate-x-1/2 shadow-[0_0_15px_rgba(0,243,255,0.5)]"></div>
+                            <div class="md:w-5/12 pl-4 md:pl-10 pb-12">
+                                <div class="glass-card p-6 rounded-xl border-l-2 border-neon/50 sound-hover">
+                                    <span class="text-xs font-mono text-gray-500 mb-4 block md:hidden">TR Technology Solutions</span>
+                                    <ul class="space-y-3 text-gray-300 text-sm leading-relaxed">
+                                        <li>▹ Developed 10+ cross-platform apps using Flutter.</li>
+                                        <li>▹ Integrated APIs, Firebase, and payment gateways.</li>
+                                        <li>▹ Improved app scalability and UI engagement.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PROJECTS -->
+        <section id="projects" class="py-32 px-6">
+            <div class="max-w-7xl mx-auto">
+                <h2 class="text-sm text-neon font-bold tracking-widest mb-2 reveal">PORTFOLIO</h2>
+                <h3 class="text-4xl md:text-5xl font-bold text-white mb-16 reveal delay-100">Featured Projects</h3>
+                <div class="space-y-24">
+                    <!-- Project 1 -->
+                    <div class="grid md:grid-cols-12 gap-8 items-center reveal group">
+                        <div class="md:col-span-7 md:order-1 order-2">
+                            <div class="glass-card p-8 md:p-12 rounded-3xl tilt-card relative overflow-hidden sound-hover">
+                                <div class="absolute top-0 right-0 p-4 opacity-10 text-9xl font-bold text-white pointer-events-none">01</div>
+                                <h4 class="text-3xl font-bold text-white mb-2">Safe My Trip Cabs</h4>
+                                <p class="text-neon font-mono text-sm mb-6">Real-Time Safety App</p>
+                                <p class="text-gray-300 mb-6">Developed a cross-platform app using Flutter and Dart. Integrated Google Maps API for accurate GPS tracking, reducing emergency response times by 40%.</p>
+                                <div class="flex gap-4 mt-6">
+                                    <button class="px-6 py-2 bg-neon text-black font-bold rounded-full hover:scale-105 transition magnetic-btn sound-click">View Case Study</button>
+                                    <button class="px-6 py-2 border border-white/20 text-white rounded-full hover:bg-white/10 transition magnetic-btn sound-click">Live Demo</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="md:col-span-5 md:order-2 order-1 flex justify-center">
+                            <div class="w-64 h-64 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-full blur-3xl opacity-40 absolute"></div>
+                            <i class="ph ph-car text-9xl text-white relative z-10"></i>
+                        </div>
+                    </div>
+
+                    <!-- Project 2 -->
+                    <div class="grid md:grid-cols-12 gap-8 items-center reveal group">
+                        <div class="md:col-span-5 flex justify-center relative">
+                             <div class="w-64 h-64 bg-gradient-to-br from-green-500 to-emerald-500 rounded-full blur-3xl opacity-40 absolute"></div>
+                             <i class="ph ph-heartbeat text-9xl text-white relative z-10"></i>
+                        </div>
+                        <div class="md:col-span-7">
+                            <div class="glass-card p-8 md:p-12 rounded-3xl tilt-card relative overflow-hidden sound-hover">
+                                <div class="absolute top-0 right-0 p-4 opacity-10 text-9xl font-bold text-white pointer-events-none">02</div>
+                                <h4 class="text-3xl font-bold text-white mb-2">Onl9vet</h4>
+                                <p class="text-neon font-mono text-sm mb-6">Virtual Vet Platform</p>
+                                <p class="text-gray-300 mb-6">Connecting pet owners with vets via video consultations. Reduced in-person visits by 40% with 95% user satisfaction.</p>
+                                <div class="flex gap-4 mt-6">
+                                    <button class="px-6 py-2 bg-neon text-black font-bold rounded-full hover:scale-105 transition magnetic-btn sound-click">View Case Study</button>
+                                    <button class="px-6 py-2 border border-white/20 text-white rounded-full hover:bg-white/10 transition magnetic-btn sound-click">Live Demo</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <footer class="py-12 border-t border-white/5 bg-black/80 backdrop-blur-xl text-center">
+            <h2 class="text-3xl font-bold text-white mb-4">Let's Build Something Amazing</h2>
+            <p class="text-gray-500 text-sm">© 2025 Arush Sharma.</p>
+        </footer>
+    </div>
+
+    <!-- GEMINI AI CHAT WIDGET -->
+    <div id="chat-widget">
+        <div id="chat-window">
+            <div class="chat-header">
+                <div class="flex items-center gap-3">
+                    <span class="text-xl">✨</span>
+                    <div>
+                        <h4 class="font-bold text-white text-sm">Arush's AI Agent</h4>
+                        <p class="text-xs text-gray-400">Powered by Gemini</p>
+                    </div>
+                </div>
+                <button id="close-chat" class="text-gray-400 hover:text-white transition sound-click">&times;</button>
+            </div>
+            <div class="chat-messages" id="messages-container">
+                <div class="message ai">Hello! I'm Arush's AI assistant. ✨<br>Ask me anything about his projects, Flutter experience, or skills!</div>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" id="user-input" class="chat-input" placeholder="Ask about Arush's skills..." autocomplete="off">
+                <button id="send-msg" class="send-btn sound-click"><i class="ph ph-paper-plane-right"></i></button>
+            </div>
+        </div>
+        <button id="chat-toggle-btn" class="magnetic-btn sound-click">✨</button>
+    </div>
+
+    <!-- LOGIC -->
+    <script>
+        // --- 0. LENIS SMOOTH SCROLL ---
+        // Safety check to prevent crash if Lenis fails to load
+        if (typeof Lenis !== 'undefined') {
+            const lenis = new Lenis({
+                duration: 1.2,
+                easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+                direction: 'vertical',
+                gestureDirection: 'vertical',
+                smooth: true,
+                mouseMultiplier: 1,
+                smoothTouch: false,
+                touchMultiplier: 2,
+            });
+            function raf(time) {
+                lenis.raf(time);
+                requestAnimationFrame(raf);
+            }
+            requestAnimationFrame(raf);
+        } else {
+            console.warn("Lenis Smooth Scroll failed to load. Falling back to native scroll.");
+        }
+
+        // --- 1. AUDIO SYSTEM ---
+        // Bleep for hover
+        const hoverSound = new Audio("data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU"); // Placeholder for brevity, using logic below for generated sounds is better in full prod
+        // Simulating sound via Web Audio API for zero-assets
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'hover') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.05);
+                gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.05);
+            } else if (type === 'click') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.1);
+            }
+        }
+
+        document.querySelectorAll('.sound-hover').forEach(el => {
+            el.addEventListener('mouseenter', () => playSound('hover'));
+        });
+        document.querySelectorAll('.sound-click').forEach(el => {
+            el.addEventListener('click', () => playSound('click'));
+        });
+
+        // --- 2. MAGNETIC BUTTONS ---
+        document.querySelectorAll('.magnetic-btn').forEach(btn => {
+            btn.addEventListener('mousemove', (e) => {
+                const rect = btn.getBoundingClientRect();
+                const x = e.clientX - rect.left - rect.width / 2;
+                const y = e.clientY - rect.top - rect.height / 2;
+                btn.style.transform = `translate(${x * 0.3}px, ${y * 0.3}px)`;
+            });
+            btn.addEventListener('mouseleave', () => {
+                btn.style.transform = 'translate(0px, 0px)';
+            });
+        });
+
+        // --- 3. CUSTOM CURSOR LOGIC ---
+        const cursorDot = document.getElementById('cursor-dot');
+        const cursorOutline = document.getElementById('cursor-outline');
+        
+        window.addEventListener('mousemove', (e) => {
+            const posX = e.clientX;
+            const posY = e.clientY;
+            cursorDot.style.left = `${posX}px`;
+            cursorDot.style.top = `${posY}px`;
+            cursorOutline.animate({
+                left: `${posX}px`, top: `${posY}px`
+            }, { duration: 500, fill: "forwards" });
+        });
+        // Add 'hovering' class to body for cursor interactions
+        const interactables = document.querySelectorAll('a, button, .glass-card, input, textarea');
+        interactables.forEach(el => {
+            el.addEventListener('mouseenter', () => document.body.classList.add('hovering'));
+            el.addEventListener('mouseleave', () => document.body.classList.remove('hovering'));
+        });
+
+        // --- API KEY SETUP ---
+        const apiKey = ""; 
+
+        // --- CONTACT FORM LOGIC ---
+        const hireMeBtn = document.getElementById('hire-me-btn');
+        const contactModal = document.getElementById('contact-modal');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const submitContactBtn = document.getElementById('submit-contact');
+
+        hireMeBtn.addEventListener('click', () => contactModal.classList.add('open'));
+        closeModalBtn.addEventListener('click', () => contactModal.classList.remove('open'));
+        contactModal.addEventListener('click', (e) => {
+            if (e.target === contactModal) contactModal.classList.remove('open');
+        });
+        submitContactBtn.addEventListener('click', () => {
+            const name = document.getElementById('contact-name').value;
+            const subject = document.getElementById('contact-subject').value;
+            const message = document.getElementById('contact-message').value;
+            if (!name || !message) { alert('Please fill in your name and message.'); return; }
+            const email = "arushsharma0215@gmail.com";
+            const finalSubject = encodeURIComponent(subject || "Project Inquiry");
+            const finalBody = encodeURIComponent(`Name: ${name}\n\nMessage:\n${message}`);
+            window.location.href = `mailto:${email}?subject=${finalSubject}&body=${finalBody}`;
+            setTimeout(() => {
+                contactModal.classList.remove('open');
+                document.getElementById('contact-name').value = '';
+                document.getElementById('contact-message').value = '';
+            }, 500);
+        });
+
+        // --- SPLASH SCREEN LOGIC ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const loaderScreen = document.getElementById('loader-screen');
+            const textContainer = document.getElementById('loader-text-container');
+            const mainWrapper = document.getElementById('main-wrapper');
+            let count = 0;
+            const duration = 4000; 
+            const intervalTime = duration / 100;
+
+            const timer = setInterval(() => {
+                count++;
+                if(count < 100) {
+                    textContainer.innerText = count;
+                } else {
+                    clearInterval(timer);
+                    textContainer.innerText = "";
+                    triggerAnimation();
+                }
+            }, intervalTime);
+
+            function triggerAnimation() {
+                textContainer.innerHTML = `
+                    <span class="digit-wrapper loader-one">1</span>
+                    <span class="fall-wrapper fall-1"><span class="zoom-inner">0</span></span>
+                    <span class="fall-wrapper fall-2"><span class="zoom-inner">0</span></span>
+                `;
+                const one = textContainer.querySelector('.loader-one');
+                const zeros = textContainer.querySelectorAll('.zoom-inner');
+                setTimeout(() => one.classList.add('exit'), 100);
+                setTimeout(() => {
+                    zeros.forEach(zero => zero.classList.add('zooming'));
+                    setTimeout(() => {
+                         mainWrapper.classList.add('visible');
+                         setTimeout(() => {
+                             loaderScreen.style.display = 'none';
+                             startTypewriter();
+                         }, 1000);
+                    }, 500); 
+                }, 2600); 
+            }
+        });
+
+        // --- 3D BACKGROUND ---
+        const canvasContainer = document.getElementById('canvas-wrapper');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        canvasContainer.appendChild(renderer.domElement);
+
+        const starsGeometry = new THREE.BufferGeometry();
+        const starsCount = 3000;
+        const posArray = new Float32Array(starsCount * 3);
+        for(let i = 0; i < starsCount * 3; i++) posArray[i] = (Math.random() - 0.5) * 50;
+        starsGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+        const starsMaterial = new THREE.PointsMaterial({ size: 0.03, color: 0x00f3ff, transparent: true, opacity: 0.8 });
+        const starsMesh = new THREE.Points(starsGeometry, starsMaterial);
+        scene.add(starsMesh);
+        camera.position.z = 5;
+
+        let mouseX = 0, mouseY = 0;
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX / window.innerWidth - 0.5;
+            mouseY = e.clientY / window.innerHeight - 0.5;
+        });
+        function animate() {
+            requestAnimationFrame(animate);
+            starsMesh.rotation.y += 0.001 + (mouseX * 0.01);
+            starsMesh.rotation.x += mouseY * 0.01;
+            starsMesh.position.z = (window.scrollY * 0.005) % 20;
+            renderer.render(scene, camera);
+        }
+        animate();
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // --- SCROLL REVEAL ---
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) entry.target.classList.add('active');
+            });
+        }, { threshold: 0.1 });
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+        // --- TYPEWRITER ---
+        function startTypewriter() {
+            const textElement = document.getElementById('typewriter');
+            const phrases = ["High-Performance Apps.", "Scalable Solutions.", "Cross-Platform Tech."];
+            let phraseIndex = 0, charIndex = 0, isDeleting = false;
+            function type() {
+                const currentPhrase = phrases[phraseIndex];
+                if (isDeleting) {
+                    textElement.textContent = currentPhrase.substring(0, charIndex - 1);
+                    charIndex--;
+                    setTimeout(type, 50);
+                } else {
+                    textElement.textContent = currentPhrase.substring(0, charIndex + 1);
+                    charIndex++;
+                    setTimeout(type, 100);
+                }
+                if (!isDeleting && charIndex === currentPhrase.length) { isDeleting = true; setTimeout(type, 2000); }
+                else if (isDeleting && charIndex === 0) { isDeleting = false; phraseIndex = (phraseIndex + 1) % phrases.length; setTimeout(type, 500); }
+            }
+            type();
+        }
+
+        // --- TILT CARDS ---
+        document.querySelectorAll('.tilt-card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left, y = e.clientY - rect.top;
+                const centerX = rect.width / 2, centerY = rect.height / 2;
+                card.style.transform = `perspective(1000px) rotateX(${((y - centerY) / centerY) * -10}deg) rotateY(${((x - centerX) / centerX) * 10}deg) scale3d(1.02, 1.02, 1.02)`;
+                card.style.background = `radial-gradient(circle at ${x}px ${y}px, rgba(255,255,255,0.1), rgba(255,255,255,0.02))`;
+            });
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = `perspective(1000px) rotateX(0) rotateY(0) scale3d(1, 1, 1)`;
+                card.style.background = `rgba(255, 255, 255, 0.02)`;
+            });
+        });
+
+        // --- GEMINI CHAT ---
+        const chatWindow = document.getElementById('chat-window'), chatToggleBtn = document.getElementById('chat-toggle-btn');
+        const closeChatBtn = document.getElementById('close-chat'), messagesContainer = document.getElementById('messages-container');
+        const userInput = document.getElementById('user-input'), sendBtn = document.getElementById('send-msg');
+        
+        chatToggleBtn.addEventListener('click', () => { chatWindow.classList.toggle('open'); if(chatWindow.classList.contains('open')) userInput.focus(); });
+        closeChatBtn.addEventListener('click', () => chatWindow.classList.remove('open'));
+
+        const RESUME_CONTEXT = `Name: Arush Sharma. Role: Flutter Developer. Contact: arushsharma0215@gmail.com. Experience: TR Technology Solutions. Projects: Safe My Trip Cabs, Onl9vet.`;
+        const SYSTEM_PROMPT = `You are Arush's AI assistant. Answer questions based on: ${RESUME_CONTEXT}. Be professional.`;
+
+        async function sendMessage() {
+            const text = userInput.value.trim();
+            if (!text) return;
+            addMessage(text, 'user');
+            userInput.value = '';
+            const loadingId = addLoadingIndicator();
+            try {
+                const response = await callGeminiAPI(text);
+                removeLoadingIndicator(loadingId);
+                addMessage(response, 'ai');
+            } catch (error) {
+                removeLoadingIndicator(loadingId);
+                addMessage("AI is offline.", 'ai');
+            }
+        }
+        function addMessage(text, type) {
+            const div = document.createElement('div'); div.className = `message ${type}`;
+            if (type === 'ai') div.innerHTML = marked.parse(text); else div.textContent = text;
+            messagesContainer.appendChild(div); messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+        function addLoadingIndicator() {
+            const id = 'loading-' + Date.now(); const div = document.createElement('div'); div.id = id; div.className = 'message ai typing-indicator';
+            div.innerHTML = '<span></span><span></span><span></span>'; messagesContainer.appendChild(div); return id;
+        }
+        function removeLoadingIndicator(id) { const el = document.getElementById(id); if (el) el.remove(); }
+        async function callGeminiAPI(userPrompt) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const payload = { contents: [{ role: "user", parts: [{ text: userPrompt }] }], systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] } };
+            const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            if (!response.ok) throw new Error('API Request Failed');
+            const data = await response.json(); return data.candidates?.[0]?.content?.parts?.[0]?.text || "Error.";
+        }
+        sendBtn.addEventListener('click', sendMessage);
+        userInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') sendMessage(); });
+    </script>
+</body>
+</html>
